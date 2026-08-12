@@ -1,127 +1,44 @@
 # Contributing to Upwind
 
-Thank you for your interest in contributing to Upwind. We welcome bug reports, documentation improvements, data pipeline enhancements, and UI polish from scientists, software engineers, and community advocates.
+If something looks wrong in the atlas, include the place or monitor, the year,
+and the layer you were viewing in your [bug report](https://github.com/apandya55/Upwind/issues/new?template=bug_report.yml).
+For a problem in the local workspace, add the command or steps that reproduce it.
+Use a small sample without private sensor records if the report needs an input
+file. See the [code of conduct](CODE_OF_CONDUCT.md).
 
----
+## Local checks
 
-## Guiding Principles
+Follow the [quick start](README.md#quick-start) to install dependencies. Generate
+a small test release for the national API tests and run the backend suite from the
+repo root:
 
-1. **Scientific Integrity Over Optimism**
-   - Never fabricate or interpolate values when data is absent. If an area lacks an eligible federal monitor within the empirical support threshold, Upwind withholds the estimate rather than guessing.
-   - Proximity does not equal causation. Keep emissions inventories, reference monitor measurements, and community estimates visually and conceptually distinct.
-
-2. **Reproducibility**
-   - Every number displayed in the national atlas can be traced back to its raw EPA or Census source file through the build scripts in `scripts/`.
-   - Any modification to model logic or data transformations must include validation tests.
-
-3. **Human Craft & Clean Code**
-   - Write clear, idiomatic code with concise, technical comments explaining *why* non-obvious mathematical or domain choices exist.
-   - Avoid generic boilerplate or robotic docstrings.
-
----
-
-## Development Setup
-
-### Prerequisites
-
-- **Python 3.12**
-- **Node.js 22.12+** or **Node 24**
-- **Git**
-- Optional: [`uv`](https://github.com/astral-sh/uv) (recommended for fast Python environment management)
-
-### Initial Setup
-
-```bash
-# Clone the repository
-git clone https://github.com/apandya55/Upwind.git
-cd Upwind
-
-# Install dependencies and build frontend assets
-bash scripts/setup.sh
+```sh
+.venv/bin/python scripts/create_test_release.py --output-root .local/backend-test-data
+UPWIND_NATIONAL_RELEASE_DIR=.local/backend-test-data/release \
+  UPWIND_OSM_ROADS_DIR=.local/backend-test-data/context/osm_roads/raw \
+  .venv/bin/python -m pytest backend/tests
 ```
 
-### Running Locally
+For frontend changes, build the app and run the browser tests. Playwright starts
+its own API and Vite servers.
 
-To start both the FastAPI backend (on `http://localhost:8000`) and the Vite development server (on `http://localhost:5173`):
-
-```bash
-bash scripts/dev.sh
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
----
-
-## Running Tests
-
-Before opening a pull request, ensure all test suites pass locally.
-
-### Backend Tests
-
-Run the full pytest suite (over 220 tests covering physics models, data ingestion, and API routes):
-
-```bash
-.venv/bin/python -m pytest backend/tests
-```
-
-To run a fast subset during feature iteration:
-
-```bash
-.venv/bin/python -m pytest backend/tests/test_national_api.py backend/tests/test_engine.py
-```
-
-### Frontend Typechecking & Production Build
-
-```bash
+```sh
 cd frontend
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-### Browser End-to-End Tests
+## Pull requests
 
-```bash
-cd frontend
-npx playwright test
-```
+Commit related changes together. Use a short subject that names the change,
+such as `Handle missing monitor years`. Add a body if the reason would be hard
+to reconstruct from the diff.
 
----
+In the pull request, describe what changed and list the checks you ran. Include
+a screenshot for a visible change. When changing a model or data transform,
+include a test and say which sources, assumptions, or coverage rules changed.
+Keep monitor readings, place estimates, and reported emissions separate.
+Leave unsupported estimates blank.
 
-## Project Structure
-
-```
-Upwind/
-├── backend/upwind/         # FastAPI application, data loaders & plume physics
-│   ├── api.py              # REST API endpoints & route handling
-│   ├── engine.py           # Atmospheric Gaussian plume dispersion calculations
-│   ├── importers.py        # Sensor CSV parsing & time-series normalization
-│   └── models.py           # Pydantic schemas and validation rules
-├── frontend/               # React 19 + TypeScript + Vite + MapLibre GL
-│   ├── src/
-│   │   ├── national/       # National Explorer atlas, filters, and drawer UI
-│   │   ├── Landing.tsx     # Homepage & project introduction
-│   │   ├── AboutPage.tsx   # Project context & dataset summary
-│   │   └── MethodologyPage.tsx # Scientific documentation
-│   └── tests/              # Playwright browser end-to-end tests
-├── scripts/                # Data acquisition, dataset building & validation scripts
-│   ├── build_national_dataset.py  # Compiles EPA AQS + NEI + Census into release data
-│   ├── evaluate_national_v2.py    # Spatial cross-validation benchmarks
-│   ├── setup.sh                   # Environment setup script
-│   └── dev.sh                     # Concurrent local dev server runner
-├── data/                   # Release schemas, manifests & metadata
-└── docs/                   # Visual architecture diagrams and documentation assets
-```
-
----
-
-## Submitting Pull Requests
-
-1. **Create a topic branch**: `git checkout -b feature/your-feature-name`
-2. **Make focused, atomic commits**: Follow standard commit message conventions (`feat: ...`, `fix: ...`, `docs: ...`, `perf: ...`).
-3. **Verify locally**: Make sure `npm run build` in `frontend/` and `pytest backend/tests` succeed with zero errors.
-4. **Open a Pull Request**: Detail the problem addressed, the solution implemented, and any visual or data changes.
-
----
-
-## License
-
-By contributing to Upwind, you agree that your contributions will be licensed under the [Apache-2.0 License](LICENSE).
+Contributions are licensed under [Apache 2.0](LICENSE).
